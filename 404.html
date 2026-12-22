@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Attice DC</title>
+
+    <!-- 진입 로딩 화면. 번들이 도착하기 전에 화면을 채워야 해서 마크업과 스타일이 여기 있다.
+         모션 정본은 이 파일이고 loading.html은 브라우저로 열어 보는 사본이다 -->
+    <!-- Pretendard GOV. unicode-range로 쪼갠 dynamic subset이라 화면에 실제로 뜨는 구간만 받는다.
+         static subset(KS X 1001)에는 ㎡ 같은 조합 기호가 빠져 그 글자만 폴백으로 떨어졌다 -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard-gov/dist/web/static/pretendard-gov-dynamic-subset.css"
+    />
+
+    <style>
+      /* 오버레이가 떠 있는 동안은 뒤 본문 스크롤바를 감춘다. #intro가 사라지면 저절로 풀린다 */
+      html:has(#intro) {
+        overflow: hidden;
+      }
+
+      #intro {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-items: center;
+        background: #fff;
+        /* 커튼. 아래쪽 인셋을 100%까지 올리면 클립 박스가 위로 접힌다.
+           초기값을 여기 적어 둬야 한다. none에서 inset()으로는 보간이 안 된다 */
+        clip-path: inset(0% 0% 0% 0%);
+        /* 나가는 모션이라 ease-out이다. 사용자가 본문을 기다리는 구간이라 처음부터 빨라야 한다 */
+        transition: clip-path 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      #intro.is-leaving {
+        clip-path: inset(0% 0% 100% 0%);
+      }
+
+      /* Scaffolda 워드마크 고정값. 진입 화면과 앱 헤더가 이 한 벌을 같이 쓴다.
+         정의가 styles.css가 아니라 여기 있는 이유는 진입 화면이 번들보다 먼저 서야 하기 때문이다.
+         이 style 블록은 #intro가 걷힌 뒤에도 남아 있어 헤더 워드마크까지 이 값으로 그려진다.
+         화면마다 다른 것은 크기뿐이다. 굵기·자간·장평·색을 한쪽에서만 바꾸면 두 글자가 갈라진다.
+         값이 갈라졌는지는 npm run design:check가 본다 */
+      :root {
+        --wordmark-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Apple SD Gothic Neo', 'Pretendard', 'Segoe UI', sans-serif;
+        --wordmark-weight: 700;
+        --wordmark-tracking: -0.03em;
+        --wordmark-leading: 1;
+        --wordmark-color: #1d1d1f;
+      }
+
+      /* 폰트가 붙기 전에는 숨긴다. 안 그러면 시스템 폰트로 한 번 깜빡인다 */
+      #intro-title {
+        visibility: hidden;
+        margin: 0;
+        font-family: var(--wordmark-family);
+        font-size: clamp(1.75rem, 6vw, 5rem);
+        font-weight: var(--wordmark-weight);
+        line-height: var(--wordmark-leading);
+        letter-spacing: var(--wordmark-tracking);
+        white-space: nowrap;
+        color: var(--wordmark-color);
+      }
+    </style>
+    <script type="module" crossorigin src="/attice-dc-demo/assets/index-Cj-Hwl9-.js"></script>
+    <link rel="stylesheet" crossorigin href="/attice-dc-demo/assets/index-C4D0YEEP.css">
+  </head>
+
+  <body>
+    <div id="intro">
+      <h1 id="intro-title">Attice DC</h1>
+    </div>
+
+    <div id="root"></div>
+
+    <script>
+      ;(function () {
+        var intro = document.getElementById('intro')
+        var title = document.getElementById('intro-title')
+        var rootEl = document.getElementById('root')
+        var settled = false
+
+        // 오버레이를 걷는 유일한 경로. 두 번 불러도 안전하다
+        function settle() {
+          if (settled) return
+          settled = true
+          intro.remove()
+        }
+
+        // 장식이 앱을 영영 가리는 것만은 막는다. 무슨 일이 나든 10초면 무조건 걷는다
+        setTimeout(settle, 10000)
+
+        // 웹폰트가 다 붙은 뒤에 드러낸다
+        document.fonts.ready.then(function () {
+          title.style.visibility = 'visible'
+        })
+
+        // React가 #root에 처음 무언가를 넣는 순간이 앱이 그려진 시점이다.
+        // 앱 코드에 신호를 심지 않으려고 DOM 쪽에서 본다
+        var appPainted = new Promise(function (resolve) {
+          if (rootEl.firstChild) return resolve()
+          var ob = new MutationObserver(function () {
+            if (!rootEl.firstChild) return
+            ob.disconnect()
+            resolve()
+          })
+          ob.observe(rootEl, { childList: true })
+        })
+
+        // 앱이 빨리 뜨면 제목이 깜빡이고 만다. 최소 0.9초는 세워 둔다
+        var minHold = new Promise(function (resolve) {
+          setTimeout(resolve, 900)
+        })
+
+        // 제목이 서고 앱도 그려진 뒤에 걷는다. 시계만 보고 걷으면 느린 회선에서 빈 화면이 드러난다
+        Promise.all([appPainted, minHold]).then(function () {
+          // 움직임 줄이기를 켠 사용자에게는 커튼 없이 바로 치운다
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches) return settle()
+          intro.classList.add('is-leaving')
+          // 커튼 길이와 같은 500ms. transitionend에 걸면 백그라운드 탭에서 걸린다.
+          // 숨은 탭은 트랜지션이 아예 안 돌아서 이벤트도 안 오고 오버레이가 그대로 남는다
+          setTimeout(settle, 500)
+        })
+      })()
+    </script>
+
+  </body>
+</html>
