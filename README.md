@@ -7,4 +7,6 @@ Static build of Attice DC, a conversational data center campus planning tool by 
 
 The hosted app runs in basic mode (no AI key). The video shows the version with Claude connected.
 
-Data: map, roads and substation locations © OpenStreetMap contributors (ODbL). Climate normals: KMA 1991–2020. Regulation zones, buildings, roads, environmental grade and hazard maps are queried live from public map services published by KORAD and Esri Korea (sources: MOLIT, MOIS, ITS, ME, KFS) and are not stored here. Font: Pretendard (OFL).
+The site in the app and the video is an example only, not a real project. The regulation and hazard lookup is switched off until the terms of use of those map services are confirmed; the video was recorded while it was on.
+
+Data: map, roads and substation locations © OpenStreetMap contributors (ODbL). Climate normals: KMA 1991–2020. Font: Pretendard (OFL).
